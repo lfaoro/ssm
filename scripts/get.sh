@@ -217,7 +217,7 @@ if [[ -n "${GITHUB_TOKEN:-}" ]]; then
 else
 	API_RESPONSE="$(curl -sSL "$API_URL")" || error "failed to fetch from GitHub API"
 fi
-VERSION="$(grep -o '"tag_name": "[^"]*"' <<<"$API_RESPONSE" | sed 's/"tag_name": "//;s/"//')"
+VERSION="$(grep -o '"tag_name": "[^"]*"' <<<"$API_RESPONSE" | sed 's/"tag_name": "//;s/"//' || true)"
 [[ -n "$VERSION" ]] || {
 	echo "debug: raw API response:" >&2
 	echo "$API_RESPONSE" >&2
@@ -237,7 +237,7 @@ HTTP_STATUS="$(curl -fsSL -o /dev/null -w '%{http_code}' "$ARCHIVE_URL")"
 if [[ "$HTTP_STATUS" != "200" ]]; then
 	echo "error: HTTP ${HTTP_STATUS} fetching ${ARCHIVE_URL}" >&2
 	echo "Available assets:" >&2
-	grep -o '"browser_download_url": "[^"]*"' <<<"$API_RESPONSE" | sed 's/"browser_download_url": "//;s/"//' >&2
+	grep -o '"browser_download_url": "[^"]*"' <<<"$API_RESPONSE" | sed 's/"browser_download_url": "//;s/"//' >&2 || true
 	error "download URL not accessible"
 fi
 
