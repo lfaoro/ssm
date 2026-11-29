@@ -13,6 +13,6 @@ updates:
       interval: weekly
       day: monday
     groups:
-      codeql-action:
+      github-actions:
         patterns:
-          - "github/codeql-action/*"
+          - "*"

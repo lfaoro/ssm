@@ -11,8 +11,10 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: dependabot/fetch-metadata@v3
+      # No checkout: pull_request_target runs with the repo's token, and
+      # checking out the PR head would place untrusted code inside a
+      # write-permission job. fetch-metadata needs only the PR event data.
+      - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98  # v3.1.0
         id: metadata
       - name: Enable auto-merge for Dependabot PRs
         if: >

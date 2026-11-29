@@ -450,9 +450,11 @@ func TestRenderSecondaryBar(t *testing.T) {
 	}
 }
 
-// TestRunBatchRemoteCommands_Params exercises the new 6-argument form
-// (used by `ssm exec`) with explicit delay/threads/jitter and the "false"
-// binary so the test remains hermetic and fast.
+// TestRunBatchRemoteCommands_Params exercises the 6-argument form (used by
+// `ssm exec`) with explicit delay/threads/jitter. RunBatchRemoteCommands
+// always invokes the real `ssh` binary, so the runs fail fast against the
+// fixture hosts; the test asserts only that the runner completes and
+// returns an error instead of hanging.
 func TestRunBatchRemoteCommands_Params(t *testing.T) {
 	cfg := newTestConfig(t)
 

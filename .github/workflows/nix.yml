@@ -1,0 +1,35 @@
+name: Nix build
+on:
+  push:
+    branches: [main]
+    paths: [flake.nix, flake.lock, go.mod, go.sum]
+  pull_request:
+    branches: [main]
+    paths: [flake.nix, flake.lock, go.mod, go.sum]
+  workflow_dispatch:
+
+permissions: read-all
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  build:
+    name: nix build .#ssm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086  # v31.11.5
+
+      - name: Build ssm flake package and smoke test
+        run: |
+          out=$(nix build --no-link --print-out-paths .#ssm)
+          echo "built: $out"
+          "$out/bin/ssm" --version

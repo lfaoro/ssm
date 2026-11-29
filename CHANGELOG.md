@@ -1,12 +1,22 @@
 # [Unreleased]
 
 ## Add
+- New `Nix build` CI workflow: builds `.#ssm` from the flake and smoke-tests the binary on pushes/PRs touching `flake.nix`, `flake.lock`, `go.mod`, or `go.sum`. Catches `vendorHash` drift at PR time instead of at release time (as happened with 2.6.1). Consequence: dependency bumps that change `go.sum` now need a matching `vendorHash` update in the same PR.
 ## Fix
 - Nix flake: regenerate `vendorHash` to match the go-modules derivation under the updated nixpkgs lock (Go 1.27.4 toolchain). The stale hash broke `nix profile install github:lfaoro/ssm` — surfaced as the `install_nix` failure in the 2.6.1 release live-install workflow.
 - CodeQL workflow: align `init` with `autobuild`/`analyze` at v4.39.5. Dependabot bumped the pins in separate PRs and the workflow refused to run with mixed versions (`autobuild` step failure). Dependabot now groups all `github/codeql-action/*` pins into a single update PR so the three steps cannot drift apart again.
+- Dependabot auto-merge: remove the `pull_request_target` checkout of the PR head. Nothing executed it, but checking out untrusted PR code inside a job holding `contents: write` + `pull-requests: write` is one added build step away from a supply-chain compromise; `dependabot/fetch-metadata` needs no checkout.
+- ShellCheck workflow: trigger on `main` push/PR only instead of every branch push — same-repo PR branches were checked twice per commit.
+- Scorecard workflow: upload SARIF to GitHub code scanning via `codeql-action/upload-sarif` (in addition to the 5-day artifact) so findings surface as security alerts instead of only as a downloadable file.
 ## Docs
 ## Refactor
 ## Test
+- Correct the `TestRunBatchRemoteCommands_Params` comment: it runs the real `ssh` binary (hardcoded in `RunBatchRemoteCommands`), not the `false` binary; the test verifies the runner completes without hanging, it is not hermetic.
+## Internal
+- SHA-pin all remaining floating action refs (`setup-go`, `govulncheck-action`, `golangci-lint-action`, `install-nix-action`, `fetch-metadata`; floating `checkout@v4` aligned to the repo's existing v4.2.2 pin). Floating tags are mutable and flagged by OpenSSF Scorecard. Dependabot now groups ALL GitHub Actions updates into one PR (superset of the codeql-action group), so every pinned step bumps atomically and versions can never mix.
+- `persist-credentials: false` on every `actions/checkout` step; no workflow pushes code back, so none needs the persisted token.
+- Go Tests: run govulncheck on the `stable` matrix leg only — with Go 1.27 as current stable, both legs are the same toolchain and the scan ran twice.
+- Fix three shellcheck SC2155 warnings in `install_tests.yml` run blocks (split `export HOME=$(mktemp -d)` into assign-then-export so a failed `mktemp` is not masked); `actionlint` now passes clean on all workflows.
 
 # [2.6.1] November 29, 2026
 
