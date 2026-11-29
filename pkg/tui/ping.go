@@ -40,8 +40,8 @@ func pingHost(hostname, port string) (time.Duration, error) {
 }
 
 func isTimeoutErr(err error) bool {
-	var netErr net.Error
-	if errors.As(err, &netErr) {
+	netErr, ok := errors.AsType[net.Error](err)
+	if ok {
 		return netErr.Timeout()
 	}
 	return false
@@ -54,8 +54,7 @@ func pingErrorLabel(err error) string {
 	if isTimeoutErr(err) {
 		return "timeout"
 	}
-	var dnsErr *net.DNSError
-	if errors.As(err, &dnsErr) {
+	if _, ok := errors.AsType[*net.DNSError](err); ok {
 		return "unreachable"
 	}
 	return "err"

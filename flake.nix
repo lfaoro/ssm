@@ -30,7 +30,7 @@
 
         devShells.default = pkgs.mkShell {
           buildInputs = with pkgs; [
-            go_1_26
+            go_1_27
             golangci-lint
             goreleaser
           ];

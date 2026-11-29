@@ -1,4 +1,4 @@
 [tools]
-go = "1.26.2"
-golangci-lint = "2.12.2"
+go = "1.27.4"
+golangci-lint = "2.15.0"
 goreleaser = "latest"
