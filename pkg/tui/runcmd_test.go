@@ -5,6 +5,7 @@ package tui
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -461,5 +462,24 @@ func TestRunBatchRemoteCommands_Params(t *testing.T) {
 	// complete and return a proper error instead of hanging.
 	if err == nil {
 		t.Log("unexpected success with 'false' ssh binary (acceptable)")
+	}
+}
+
+// TestExecOnHost_TrimsTrailingNewlines locks in the contract the batch
+// printer relies on (issue #243): execOnHost must not return trailing
+// newlines, or the printed per-host blocks would contain doubled blank
+// lines. Uses `echo` as a fake ssh binary so the test stays hermetic.
+func TestExecOnHost_TrimsTrailingNewlines(t *testing.T) {
+	skipIfCmdNotFound(t, "echo")
+
+	out, err := execOnHost("echo", testConfigPath(t), "host1", "uptime")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if strings.HasSuffix(out, "\n") {
+		t.Errorf("execOnHost should trim trailing newlines, got %q", out)
+	}
+	if !strings.Contains(out, "host1") || !strings.Contains(out, "uptime") {
+		t.Errorf("execOnHost should preserve command output, got %q", out)
 	}
 }

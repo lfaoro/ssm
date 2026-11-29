@@ -2,6 +2,7 @@
 
 ## Add
 ## Fix
+- Batch command execution (`ssm exec` and the legacy `-r` path) no longer emits doubled blank lines after each host's output: trailing newlines from the remote command are trimmed so each per-host block ends with a single separator line (issue #243).
 ## Docs
 ## Refactor
 ## Test

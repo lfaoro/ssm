@@ -353,7 +353,9 @@ func execOnHost(sshBinary, configPath, host, command string) (string, error) {
 	cmd.Stderr = &out
 	err := cmd.Run()
 
-	return sanitizeOutput(out.String()), err
+	// Trailing newlines are trimmed because the batch printer adds its own
+	// line breaks; raw endings would stack into doubled blank lines (#243).
+	return strings.TrimRight(sanitizeOutput(out.String()), "\n"), err
 }
 
 // hostsForBatch implements a lightweight tag + name matcher for the CLI
