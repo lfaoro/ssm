@@ -2,13 +2,21 @@
 
 ## Add
 ## Fix
+## Docs
+## Refactor
+## Test
+
+# [2.6.1] November 29, 2026
+
+## Add
+## Fix
 - Batch command execution (`ssm exec` and the legacy `-r` path) no longer emits doubled blank lines after each host's output: trailing newlines from the remote command are trimmed so each per-host block ends with a single separator line (issue #243).
 ## Docs
 ## Refactor
-+- Modernize `errors.As` to `errors.AsType` in the ping error helpers, clearing the last two golangci-lint `modernize` findings.
+- Modernize `errors.As` to `errors.AsType` in the ping error helpers, clearing the last two golangci-lint `modernize` findings.
 ## Test
-+## Internal
-+- Upgrade Go toolchain to 1.27.4: `go.mod` (1.26.11 → 1.27.4), `.mise.toml` (go 1.27.4, golangci-lint 2.15.0 — 2.12.2 cannot lint a Go 1.27 module), `flake.nix` dev shell (`go_1_26` → `go_1_27` + regenerated `flake.lock`), and CI Go matrix/versions (1.26 → 1.27).
+## Internal
+- Upgrade Go toolchain to 1.27.4: `go.mod` (1.26.11 → 1.27.4), `.mise.toml` (go 1.27.4, golangci-lint 2.15.0 — 2.12.2 cannot lint a Go 1.27 module), `flake.nix` dev shell (`go_1_26` → `go_1_27` + regenerated `flake.lock`), and CI Go matrix/versions (1.26 → 1.27).
 
 # [2.6.0] June 5, 2026
 
