@@ -2,6 +2,7 @@
 
 ## Add
 ## Fix
+- Nix flake: regenerate `vendorHash` to match the go-modules derivation under the updated nixpkgs lock (Go 1.27.4 toolchain). The stale hash broke `nix profile install github:lfaoro/ssm` — surfaced as the `install_nix` failure in the 2.6.1 release live-install workflow.
 ## Docs
 ## Refactor
 ## Test

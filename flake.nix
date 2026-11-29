@@ -17,7 +17,7 @@
           pname = "ssm";
           inherit version;
           src = self;
-          vendorHash = "sha256-FKQAgmNId+9Pv+gc7QhYT0zu16/4UvEfycQClhlEQWc=";
+          vendorHash = "sha256-/jQLo8HquVbnHZlWbOkls9sC9T88KY7DUsdhlXTv/hk=";
           ldflags = [
             "-s" "-w"
             "-X main.BuildVersion=${version}"
