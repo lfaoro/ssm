@@ -3,6 +3,7 @@
 ## Add
 ## Fix
 - Nix flake: regenerate `vendorHash` to match the go-modules derivation under the updated nixpkgs lock (Go 1.27.4 toolchain). The stale hash broke `nix profile install github:lfaoro/ssm` — surfaced as the `install_nix` failure in the 2.6.1 release live-install workflow.
+- CodeQL workflow: align `init` with `autobuild`/`analyze` at v4.39.5. Dependabot bumped the pins in separate PRs and the workflow refused to run with mixed versions (`autobuild` step failure). Dependabot now groups all `github/codeql-action/*` pins into a single update PR so the three steps cannot drift apart again.
 ## Docs
 ## Refactor
 ## Test
