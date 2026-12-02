@@ -209,7 +209,9 @@ func newFilePane(title, cwd string, t theme) filePane {
 	li := list.New([]list.Item{}, d, 0, 0)
 	li.DisableQuitKeybindings()
 	li.Title = ""
-	li.SetFilteringEnabled(false)
+	li.SetFilteringEnabled(true)
+	li.FilterInput.Prompt = "Filter: "
+	li.FilterInput.Placeholder = "name"
 	li.SetShowHelp(false)
 	li.SetShowPagination(false)
 	li.SetShowStatusBar(true)
@@ -244,13 +246,18 @@ func (s *sftpModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		)
 	}
 
-	var cmd tea.Cmd
-	if s.activePane == localPane {
-		s.local.list, cmd = s.local.list.Update(msg)
-	} else {
-		s.remote.list, cmd = s.remote.list.Update(msg)
+	activeList := &s.local.list
+	if s.activePane == remotePane {
+		activeList = &s.remote.list
 	}
-	cmds = append(cmds, cmd)
+	wasFiltering := activeList.FilterState() == list.Filtering
+	wasFilterApplied := activeList.FilterState() == list.FilterApplied
+
+	var cmd tea.Cmd
+	if s.confirm == nil {
+		*activeList, cmd = activeList.Update(msg)
+		cmds = append(cmds, cmd)
+	}
 
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
@@ -267,6 +274,12 @@ func (s *sftpModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case tea.KeyEsc, 'n', 'N':
 				s.confirm = nil
 			}
+			return s, tea.Batch(cmds...)
+		}
+		if wasFiltering || activeList.FilterState() == list.Filtering {
+			return s, tea.Batch(cmds...)
+		}
+		if wasFilterApplied && msg.Code == tea.KeyEsc {
 			return s, tea.Batch(cmds...)
 		}
 		switch msg.Code {
@@ -328,11 +341,13 @@ func (s *sftpModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case msg.side == localPane:
 			s.clearSelections(localPane)
 			s.local.cwd = msg.path
+			s.local.list.ResetFilter()
 			s.local.list.SetItems(msg.items)
 			s.local.list.SetItems(s.markSelections(s.local.list.Items()))
 		default:
 			s.clearSelections(remotePane)
 			s.remote.cwd = msg.path
+			s.remote.list.ResetFilter()
 			s.remote.list.SetItems(msg.items)
 			s.remote.list.SetItems(s.markSelections(s.remote.list.Items()))
 		}
@@ -723,6 +738,7 @@ func (s *sftpModel) renderHelp() string {
 		"  •  " + keyStyle.Render("←/→") + " " + descStyle.Render("focus") +
 		"  •  " + keyStyle.Render("space") + " " + descStyle.Render("select") +
 		"  •  " + keyStyle.Render(".") + " " + descStyle.Render("hidden") +
+		"  •  " + keyStyle.Render("/") + " " + descStyle.Render("filter") +
 		"  •  " + keyStyle.Render("d") + " " + descStyle.Render("delete") +
 		"  •  " + keyStyle.Render("q/esc") + " " + descStyle.Render("back")
 }
