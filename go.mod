@@ -15,7 +15,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/config v1.33.23
 	github.com/aws/aws-sdk-go-v2/service/ec2 v1.350.2
 	github.com/google/go-github/v69 v69.2.0
-	github.com/hetznercloud/hcloud-go/v2 v2.53.0
+	github.com/hetznercloud/hcloud-go/v2 v2.54.0
 	github.com/pkg/sftp v1.13.13
 	github.com/thalesfsp/go-common-types v0.2.7
 	github.com/urfave/cli/v3 v3.14.0
