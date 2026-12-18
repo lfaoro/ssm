@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"charm.land/bubbles/v2/list"
+	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
 	"github.com/lfaoro/ssm/pkg/sshconf"
@@ -129,6 +130,8 @@ type sftpModel struct {
 	localSelected  map[string]bool
 	remoteSelected map[string]bool
 	showHidden     bool
+	pathInput      textinput.Model
+	pathInputOpen  bool
 }
 
 // SftpModel wraps the base model in an SFTP browser sub-model.
@@ -149,6 +152,11 @@ func SftpModel(base tea.Model) tea.Model {
 		startDir, _ = os.UserHomeDir()
 	}
 
+	pi := textinput.New()
+	pi.Prompt = "Path: "
+	pi.Placeholder = "/path/to/dir"
+	pi.CharLimit = 512
+
 	m := &sftpModel{
 		previous:       previous,
 		host:           host,
@@ -160,6 +168,7 @@ func SftpModel(base tea.Model) tea.Model {
 		selected:       map[string]bool{},
 		localSelected:  map[string]bool{},
 		remoteSelected: map[string]bool{},
+		pathInput:      pi,
 	}
 	if items, err := loadLocalDir(startDir, false); err == nil {
 		m.local.list.SetItems(items)
@@ -245,12 +254,34 @@ func (s *sftpModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	var cmd tea.Cmd
-	if s.activePane == localPane {
-		s.local.list, cmd = s.local.list.Update(msg)
-	} else {
-		s.remote.list, cmd = s.remote.list.Update(msg)
+	if s.pathInputOpen {
+		if keyMsg, ok := msg.(tea.KeyPressMsg); ok {
+			switch keyMsg.Code {
+			case tea.KeyEsc:
+				s.pathInputOpen = false
+				s.pathInput.Blur()
+				return s, tea.Batch(cmds...)
+			case tea.KeyEnter:
+				cmd = s.submitPathInput()
+				if cmd != nil {
+					cmds = append(cmds, cmd)
+				}
+				return s, tea.Batch(cmds...)
+			}
+			s.pathInput, cmd = s.pathInput.Update(msg)
+			cmds = append(cmds, cmd)
+			return s, tea.Batch(cmds...)
+		}
 	}
-	cmds = append(cmds, cmd)
+
+	if s.confirm == nil && !s.pathInputOpen {
+		if s.activePane == localPane {
+			s.local.list, cmd = s.local.list.Update(msg)
+		} else {
+			s.remote.list, cmd = s.remote.list.Update(msg)
+		}
+		cmds = append(cmds, cmd)
+	}
 
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
@@ -267,6 +298,10 @@ func (s *sftpModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case tea.KeyEsc, 'n', 'N':
 				s.confirm = nil
 			}
+			return s, tea.Batch(cmds...)
+		}
+		if (msg.Code == '/' && msg.Mod.Contains(tea.ModCtrl)) || msg.String() == "ctrl+/" || msg.String() == "ctrl+_" {
+			cmds = append(cmds, s.openPathInput())
 			return s, tea.Batch(cmds...)
 		}
 		switch msg.Code {
@@ -700,12 +735,73 @@ func (s *sftpModel) View() tea.View {
 	if s.confirm != nil {
 		dialog := s.renderConfirm()
 		content = lg.Place(s.width, s.height, lg.Center, lg.Center, dialog)
+	} else if s.pathInputOpen {
+		dialog := s.renderPathInput()
+		content = lg.Place(s.width, s.height, lg.Center, lg.Center, dialog)
 	}
 
 	view := tea.NewView(content)
 	view.AltScreen = true
 	view.BackgroundColor = parseHexColor(s.previous.theme.backgroundColor)
 	return view
+}
+
+func (s *sftpModel) openPathInput() tea.Cmd {
+	s.pathInputOpen = true
+	cwd := s.local.cwd
+	if s.activePane == remotePane {
+		cwd = s.remote.cwd
+	}
+	s.pathInput.SetValue(cwd)
+	s.pathInput.CursorEnd()
+	return s.pathInput.Focus()
+}
+
+func (s *sftpModel) submitPathInput() tea.Cmd {
+	raw := strings.TrimSpace(s.pathInput.Value())
+	s.pathInputOpen = false
+	s.pathInput.Blur()
+	if raw == "" {
+		return nil
+	}
+	if s.activePane == localPane {
+		target := raw
+		if target == "~" || strings.HasPrefix(target, "~/") {
+			if home, err := os.UserHomeDir(); err == nil {
+				target = filepath.Join(home, strings.TrimPrefix(target, "~"))
+			}
+		}
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(s.local.cwd, target)
+		}
+		return loadLocalDirCmd(filepath.Clean(target), s.showHidden)
+	}
+	if s.sftpClient == nil {
+		s.status = "not connected to remote host"
+		return nil
+	}
+	target := raw
+	if !strings.HasPrefix(target, "/") {
+		target = pathpkg.Join(s.remote.cwd, target)
+	}
+	return loadRemoteDirCmd(s.sftpClient, pathpkg.Clean(target), s.showHidden)
+}
+
+func (s *sftpModel) renderPathInput() string {
+	th := s.previous.theme
+	box := lg.NewStyle().
+		Border(lg.RoundedBorder(), true).
+		Padding(1, 2).
+		BorderForeground(lg.Color(th.selectedBorderColor))
+
+	paneTitle := s.local.title
+	if s.activePane == remotePane {
+		paneTitle = s.remote.title
+	}
+	header := lg.NewStyle().Bold(true).Render("Go to path (" + paneTitle + ")")
+	prompt := lg.NewStyle().Foreground(lg.Color(th.selectedDescriptionColor)).Render("[enter: go  •  esc: cancel]")
+
+	return box.Render(header + "\n\n" + s.pathInput.View() + "\n\n" + prompt)
 }
 
 func (s *sftpModel) renderHelp() string {
@@ -723,6 +819,7 @@ func (s *sftpModel) renderHelp() string {
 		"  •  " + keyStyle.Render("←/→") + " " + descStyle.Render("focus") +
 		"  •  " + keyStyle.Render("space") + " " + descStyle.Render("select") +
 		"  •  " + keyStyle.Render(".") + " " + descStyle.Render("hidden") +
+		"  •  " + keyStyle.Render("ctrl+/") + " " + descStyle.Render("goto") +
 		"  •  " + keyStyle.Render("d") + " " + descStyle.Render("delete") +
 		"  •  " + keyStyle.Render("q/esc") + " " + descStyle.Render("back")
 }
