@@ -814,6 +814,72 @@ func (w *testWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+func TestSftpModel_Filter(t *testing.T) {
+	m := newTestModel(t, false)
+	m.li.CursorDown()
+
+	res, _ := m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	s := res.(*sftpModel)
+	s.firstBoot = false
+	s.local.list.SetItems([]list.Item{
+		fileItem{name: "alpha", path: "/tmp/alpha", isDir: true, kind: "dir"},
+		fileItem{name: "qux", path: "/tmp/qux", isDir: true, kind: "dir"},
+	})
+
+	// Pressing '/' enters filtering mode.
+	next, _ := s.Update(tea.KeyPressMsg{Code: '/', Text: "/"})
+	if _, ok := next.(*sftpModel); !ok {
+		t.Fatalf("expected *sftpModel, got %T", next)
+	}
+	if s.local.list.FilterState() != list.Filtering {
+		t.Fatalf("FilterState() = %v, want list.Filtering", s.local.list.FilterState())
+	}
+
+	if s.pathInputOpen {
+		t.Fatal("/ also opened path input")
+	}
+
+	// Typing 'q' while filtering should NOT exit the SFTP view.
+	next, _ = s.Update(tea.KeyPressMsg{Code: 'q', Text: "q"})
+	if _, ok := next.(*sftpModel); !ok {
+		t.Fatalf("typing 'q' while filtering exited SFTP, got %T", next)
+	}
+
+	// Pressing Enter applies the filter without triggering a transfer or directory open.
+	next, _ = s.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if _, ok := next.(*sftpModel); !ok {
+		t.Fatalf("expected *sftpModel, got %T", next)
+	}
+	if s.local.list.FilterState() != list.FilterApplied {
+		t.Fatalf("FilterState() = %v, want list.FilterApplied", s.local.list.FilterState())
+	}
+
+	// Pressing Esc while a filter is applied clears the filter and stays in SFTP.
+	next, _ = s.Update(tea.KeyPressMsg{Code: tea.KeyEsc})
+	if _, ok := next.(*sftpModel); !ok {
+		t.Fatalf("Esc while FilterApplied exited SFTP, got %T", next)
+	}
+	if s.local.list.FilterState() != list.Unfiltered {
+		t.Fatalf("FilterState() = %v, want list.Unfiltered", s.local.list.FilterState())
+	}
+
+	// Directory reload resets any active filter.
+	s.Update(tea.KeyPressMsg{Code: '/', Text: "/"})
+	s.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
+	s.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if s.local.list.FilterState() != list.FilterApplied {
+		t.Fatalf("expected FilterApplied before dir reload")
+	}
+	s.Update(sftpDirMsg{
+		side:  localPane,
+		path:  "/tmp/alpha",
+		items: []list.Item{fileItem{name: "..", path: "/tmp", isDir: true, kind: "dir"}},
+	})
+	if s.local.list.FilterState() != list.Unfiltered {
+		t.Fatalf("FilterState() after sftpDirMsg = %v, want list.Unfiltered", s.local.list.FilterState())
+	}
+}
+
 func TestSftpModel_PathInput(t *testing.T) {
 	m := newTestModel(t, false)
 	m.li.CursorDown()
@@ -830,6 +896,10 @@ func TestSftpModel_PathInput(t *testing.T) {
 	}
 	if !s.pathInputOpen {
 		t.Fatal("expected pathInputOpen to be true after ctrl+/")
+	}
+
+	if s.local.list.FilterState() != list.Unfiltered {
+		t.Fatal("ctrl+/ also started filtering")
 	}
 
 	// Typing 'q' while path input is open must not exit SFTP.
@@ -868,4 +938,3 @@ func TestSftpModel_PathInput(t *testing.T) {
 		t.Errorf("dirMsg.path = %q, want %q", dirMsg.path, targetDir)
 	}
 }
-
