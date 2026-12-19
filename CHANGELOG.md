@@ -1,6 +1,7 @@
 # [Unreleased]
 
 ## Add
+- SFTP: press `/` to filter the active pane. `Ctrl+/` still opens directory navigation.
 - New `Nix build` CI workflow: builds `.#ssm` from the flake and smoke-tests the binary on pushes/PRs touching `flake.nix`, `flake.lock`, `go.mod`, or `go.sum`. Catches `vendorHash` drift at PR time instead of at release time (as happened with 2.6.1). Consequence: dependency bumps that change `go.sum` now need a matching `vendorHash` update in the same PR.
 ## Fix
 - `get.sh` (install script): a rate-limited GitHub API response killed the script *silently* at the version-extraction step (`set -e` + `pipefail` + grep miss), making the intended `debug: raw API response` fallback unreachable and producing a bare `exit 1` — seen in the CI `install_script_path_modification` failure. Extraction now falls through to the debug output and a proper error. Same fix applied to the `browser_download_url` listing in the download-URL error path.
