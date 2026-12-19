@@ -835,6 +835,10 @@ func TestSftpModel_Filter(t *testing.T) {
 		t.Fatalf("FilterState() = %v, want list.Filtering", s.local.list.FilterState())
 	}
 
+	if s.pathInputOpen {
+		t.Fatal("/ also opened path input")
+	}
+
 	// Typing 'q' while filtering should NOT exit the SFTP view.
 	next, _ = s.Update(tea.KeyPressMsg{Code: 'q', Text: "q"})
 	if _, ok := next.(*sftpModel); !ok {
@@ -876,3 +880,61 @@ func TestSftpModel_Filter(t *testing.T) {
 	}
 }
 
+func TestSftpModel_PathInput(t *testing.T) {
+	m := newTestModel(t, false)
+	m.li.CursorDown()
+
+	res, _ := m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	s := res.(*sftpModel)
+	s.firstBoot = false
+	targetDir := t.TempDir()
+
+	// ctrl+/ opens the path input pre-populated with current pane cwd.
+	next, _ := s.Update(tea.KeyPressMsg{Code: '/', Mod: tea.ModCtrl})
+	if _, ok := next.(*sftpModel); !ok {
+		t.Fatalf("expected *sftpModel, got %T", next)
+	}
+	if !s.pathInputOpen {
+		t.Fatal("expected pathInputOpen to be true after ctrl+/")
+	}
+
+	if s.local.list.FilterState() != list.Unfiltered {
+		t.Fatal("ctrl+/ also started filtering")
+	}
+
+	// Typing 'q' while path input is open must not exit SFTP.
+	next, _ = s.Update(tea.KeyPressMsg{Code: 'q', Text: "q"})
+	if _, ok := next.(*sftpModel); !ok {
+		t.Fatalf("typing 'q' in path input exited SFTP, got %T", next)
+	}
+
+	// Esc closes path input without exiting SFTP.
+	next, _ = s.Update(tea.KeyPressMsg{Code: tea.KeyEsc})
+	if _, ok := next.(*sftpModel); !ok {
+		t.Fatalf("Esc in path input exited SFTP, got %T", next)
+	}
+	if s.pathInputOpen {
+		t.Fatal("expected pathInputOpen to be false after Esc")
+	}
+
+	// Re-open, set target directory, press Enter -> returns loadLocalDirCmd for targetDir.
+	s.Update(tea.KeyPressMsg{Code: '/', Mod: tea.ModCtrl})
+	s.pathInput.SetValue(targetDir)
+	_, cmd := s.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if s.pathInputOpen {
+		t.Fatal("expected pathInputOpen to be false after Enter")
+	}
+	if cmd == nil {
+		t.Fatal("expected non-nil command after submitting local path")
+	}
+	dirMsg, ok := cmd().(sftpDirMsg)
+	if !ok {
+		t.Fatalf("expected sftpDirMsg, got %T", dirMsg)
+	}
+	if dirMsg.err != nil {
+		t.Fatalf("unexpected error loading targetDir: %v", dirMsg.err)
+	}
+	if dirMsg.path != targetDir {
+		t.Errorf("dirMsg.path = %q, want %q", dirMsg.path, targetDir)
+	}
+}
