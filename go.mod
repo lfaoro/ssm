@@ -18,7 +18,7 @@ require (
 	github.com/hetznercloud/hcloud-go/v2 v2.53.0
 	github.com/pkg/sftp v1.13.13
 	github.com/thalesfsp/go-common-types v0.2.7
-	github.com/urfave/cli/v3 v3.14.0
+	github.com/urfave/cli/v3 v3.16.0
 	golang.org/x/term v0.48.0
 	google.golang.org/api v0.317.0
 )
