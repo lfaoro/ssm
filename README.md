@@ -122,6 +122,7 @@ ssm [tag]                           # launch TUI, optionally filtered
 ssm --backend mosh                  # launch with mosh as default for direct connections (Tab toggles; Ctrl+r and batch stay on ssh)
 ssm exec prod 'uptime'              # run command on matching hosts and exit (recommended)
 ssm e web --delay 150ms 'nginx -t'  # with pacing and concurrency control
+ssm exec --header '== $host ==' 'uptime'   # own line above each host's output
 ssm [tag] -r 'uptime'               # legacy form (still works; see --help)
 ssm --exit prod-api           # connect and fully replace the ssm process
 ssm --order production        # show tagged hosts first
@@ -131,6 +132,8 @@ ssm -c ~/.ssh/work_config     # use a custom config file
 ```
 
 The `-r` / `--command` flag (and the newer `ssm exec` subcommand) are fully scriptable and exit non-zero if any host fails. Use `ssm exec --help` for the current options including `--delay`, `--threads`, and jitter control.
+
+By default `ssm exec` prints `[host]` above each host's output. Change it with `--header` or `SSM_EXEC_HEADER`, where `$host` stands for the host name (use single quotes so your shell leaves it alone); an empty value prints no header.
 
 Note: `--backend` / `SSM_BACKEND` (and the Tab toggle) only affect direct Enter connections in the TUI. Batch execution, the legacy `-r` path, and the Ctrl+r "run command" submodel always use ssh.
 
