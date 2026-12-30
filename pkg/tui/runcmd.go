@@ -402,10 +402,19 @@ func containsAny(s string, needles []string) bool {
 	return false
 }
 
+// DefaultBatchHeader is the line printed above each host's batch output.
+const DefaultBatchHeader = "[$host]"
+
+// batchHeader fills the $host (or ${host}) placeholder of a header template.
+func batchHeader(template, host string) string {
+	return strings.NewReplacer("${host}", host, "$host", host).Replace(template)
+}
+
 // RunBatchRemoteCommands runs a command on all (or tag-filtered) hosts.
 // This is the primary entry point used by both the legacy -r/--command flag
 // (passing zeros for the advanced options) and the `ssm exec` subcommand.
-func RunBatchRemoteCommands(cfg *sshconf.Config, tagFilter, command string, delay time.Duration, threads int, jitterMax time.Duration) error {
+// header is printed above each host's output, see batchHeader; empty omits it.
+func RunBatchRemoteCommands(cfg *sshconf.Config, tagFilter, command string, delay time.Duration, threads int, jitterMax time.Duration, header string) error {
 	hosts := hostsForBatch(cfg.GetHosts(), tagFilter)
 	if len(hosts) == 0 {
 		fmt.Println("ssm: no matching hosts for command execution")
@@ -461,7 +470,9 @@ func RunBatchRemoteCommands(cfg *sshconf.Config, tagFilter, command string, dela
 
 	failures := 0
 	for _, r := range results {
-		fmt.Printf("[%s]\n", r.host)
+		if header != "" {
+			fmt.Println(batchHeader(header, r.host))
+		}
 		if r.err != nil {
 			failures++
 			if r.output != "" {

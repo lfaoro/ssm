@@ -203,7 +203,7 @@ func mainCmd(_ context.Context, cmd *cli.Command) error {
 	// --command (or -r) is a non-interactive batch path (legacy shim).
 	// It calls the 6-arg form with zeros so defaults + modest auto jitter apply.
 	if command := cmd.String("command"); command != "" {
-		return tui.RunBatchRemoteCommands(config, filterTag, command, 0, 0, 0)
+		return tui.RunBatchRemoteCommands(config, filterTag, command, 0, 0, 0, tui.DefaultBatchHeader)
 	}
 
 	if !term.IsTerminal(int(os.Stdin.Fd())) {
@@ -411,7 +411,8 @@ over pacing and concurrency. Commands with spaces must be quoted.
 Examples:
   ssm exec 'uptime'
   ssm exec prod 'uptime && whoami'
-  ssm exec web --delay 150ms --threads 4 'nginx -t'`,
+  ssm exec web --delay 150ms --threads 4 'nginx -t'
+  ssm exec --header '===*** $host ***===' 'uptime'`,
 	Flags: []cli.Flag{
 		&cli.DurationFlag{
 			Name:    "delay",
@@ -428,6 +429,12 @@ Examples:
 			Name:    "jitter-max",
 			Usage:   "maximum random jitter added to each inter-host delay (default: modest auto jitter)",
 			Sources: cli.EnvVars("SSM_EXEC_JITTER_MAX"),
+		},
+		&cli.StringFlag{
+			Name:    "header",
+			Usage:   "line printed above each host's output; $host is replaced by the host name, an empty value prints none",
+			Value:   tui.DefaultBatchHeader,
+			Sources: cli.EnvVars("SSM_EXEC_HEADER"),
 		},
 	},
 	Action: execAction,
@@ -471,8 +478,9 @@ var execAction = func(_ context.Context, cmd *cli.Command) error {
 	delay := cmd.Duration("delay")
 	threads := cmd.Int("threads")
 	jitterMax := cmd.Duration("jitter-max")
+	header := cmd.String("header")
 
-	return tui.RunBatchRemoteCommands(cfg, tagFilter, command, delay, threads, jitterMax)
+	return tui.RunBatchRemoteCommands(cfg, tagFilter, command, delay, threads, jitterMax, header)
 }
 
 func latestTag() (string, error) {

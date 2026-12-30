@@ -1,6 +1,7 @@
 # [Unreleased]
 
 ## Add
+- `ssm exec --header` (or `SSM_EXEC_HEADER`): choose the line printed above each host's output, with `$host` replaced by the host name; an empty value prints none. The default stays `[$host]` (issue #243).
 - SFTP: press `/` to filter the active pane. `Ctrl+/` still opens directory navigation.
 - New `Nix build` CI workflow: builds `.#ssm` from the flake and smoke-tests the binary on pushes/PRs touching `flake.nix`, `flake.lock`, `go.mod`, or `go.sum`. Catches `vendorHash` drift at PR time instead of at release time (as happened with 2.6.1). Consequence: dependency bumps that change `go.sum` now need a matching `vendorHash` update in the same PR.
 ## Fix

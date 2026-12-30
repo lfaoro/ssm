@@ -450,7 +450,7 @@ func TestRenderSecondaryBar(t *testing.T) {
 	}
 }
 
-// TestRunBatchRemoteCommands_Params exercises the 6-argument form (used by
+// TestRunBatchRemoteCommands_Params exercises the 7-argument form (used by
 // `ssm exec`) with explicit delay/threads/jitter. RunBatchRemoteCommands
 // always invokes the real `ssh` binary, so the runs fail fast against the
 // fixture hosts; the test asserts only that the runner completes and
@@ -459,7 +459,7 @@ func TestRunBatchRemoteCommands_Params(t *testing.T) {
 	cfg := newTestConfig(t)
 
 	// Should not panic or deadlock even with tiny positive delay + jitter.
-	err := RunBatchRemoteCommands(cfg, "", "echo hi", 1*time.Millisecond, 2, 5*time.Millisecond)
+	err := RunBatchRemoteCommands(cfg, "", "echo hi", 1*time.Millisecond, 2, 5*time.Millisecond, DefaultBatchHeader)
 	// We expect errors (because "false" binary fails), but the runner must
 	// complete and return a proper error instead of hanging.
 	if err == nil {
@@ -483,5 +483,18 @@ func TestExecOnHost_TrimsTrailingNewlines(t *testing.T) {
 	}
 	if !strings.Contains(out, "host1") || !strings.Contains(out, "uptime") {
 		t.Errorf("execOnHost should preserve command output, got %q", out)
+	}
+}
+
+func TestBatchHeader(t *testing.T) {
+	for _, tc := range []struct{ template, want string }{
+		{DefaultBatchHeader, "[web-1]"},
+		{"===*** $host ***===", "===*** web-1 ***==="},
+		{"${host}: $host $HOME %s", "web-1: web-1 $HOME %s"},
+		{"---", "---"},
+	} {
+		if got := batchHeader(tc.template, "web-1"); got != tc.want {
+			t.Errorf("batchHeader(%q) = %q, want %q", tc.template, got, tc.want)
+		}
 	}
 }
